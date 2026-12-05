@@ -60,6 +60,11 @@ the screen with your sheet.
   Text size / Colour-blind colours**.
 
 **Newest**
+- **🎓 Players only learn what their character can:** the sheet's character creator and its + Add Move / + Add Ability
+  windows now show only moves from the player's own types, style (Physical or Special) and subclass, up to their level.
+- **⭐ Give or take away moves (dashboard):** open a player, then ⚙ DM Controls → ⭐ Moves & abilities. Give any move or
+  ability (another type's move, a legendary move, a mentor's gift), or take one away. It reaches their sheet the next time
+  it's open, marked ⭐, and only you can take it back.
 - **✏️ Draw** (dock, or press D): anyone sketches on the map for everyone, to plan a move. Pick a colour, add ➜ arrow heads;
   drawings fade after a minute (the DM's stay with 📌 Keep mine). 🧽 rubs them out.
 - **🔊 Pokémon cries:** a Pokémon's real cry plays when it appears on the board, comes out of its Poké Ball, evolves or

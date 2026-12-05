@@ -1217,7 +1217,8 @@ body.reduce-motion .rp-die.tumble,body.reduce-motion .tcg.bursting,body.reduce-m
 .cc-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .cc-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}.cc-st{background:#1b2234;border-radius:10px;padding:6px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}
 .cc-st i{font-style:normal;color:#ffce4d;font-weight:700}.cc-st span{font:800 18px Inter,sans-serif}
-.cc-list{display:flex;flex-direction:column;gap:5px;max-height:46vh;overflow-y:auto}.cc-body .cc-it{display:flex;gap:8px;align-items:flex-start;background:#1b2234;border-left:4px solid var(--t,#555);border-radius:8px;padding:6px 9px;color:#e7edf8;font-weight:500;font-size:13px;cursor:pointer}
+.cc-list{display:flex;flex-direction:column;gap:5px;max-height:46vh;overflow-y:auto}.cc-g{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--t,#9fb3d9);filter:brightness(1.35);margin:7px 0 1px}.cc-g:first-child{margin-top:0}.cc-card .cc-n{display:block;margin-top:6px;font-size:11px;color:#9fb3d9}.cc-card .cc-n.low{color:#ffb347}
+.pick-note{padding:9px 16px;font-size:12px;color:var(--tx2);line-height:1.5;border-bottom:1px solid var(--bdr)}.pick-note b{color:var(--tx)}.pick-note .pn-full{color:var(--gold);font-weight:700}.pick-later{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--tx2);white-space:nowrap;cursor:pointer}.pick-later input{width:auto;margin:0}.pick-item.locked{opacity:.6}.added-chk.locked{color:var(--tx3);font-weight:600}.pick-add:disabled{opacity:.35;cursor:not-allowed}.tcg-dmtag{flex:1;text-align:center;align-self:center;font-size:11px;font-weight:800;color:var(--gold)}.cc-body .cc-it{display:flex;gap:8px;align-items:flex-start;background:#1b2234;border-left:4px solid var(--t,#555);border-radius:8px;padding:6px 9px;color:#e7edf8;font-weight:500;font-size:13px;cursor:pointer}
 .cc-it.on{background:#24304a}.cc-it small{color:#8a9bbb}.cc-it em{display:block;font-style:normal;color:#8a9bbb;font-size:11.5px}.cc-sum{display:flex;flex-direction:column;gap:10px}
 .tb-win button[disabled]{opacity:.45;cursor:not-allowed}
 @media (max-width:760px){.cc-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -1264,7 +1265,7 @@ body.cb{--grn:#4a9be8;--red:#ff8a1f}
       <label class="flbl" for="fStyle">Style</label>
       <select class="fsel" id="fStyle">
         <option value="">Select…</option>
-        <option>Physical</option><option>Special</option><option>Mixed</option>
+        <option>Physical</option><option>Special</option><option value="Mixed">Mixed (both kinds)</option>
       </select>
     </div>
     <div>
@@ -1825,10 +1826,12 @@ body.cb{--grn:#4a9be8;--red:#ff8a1f}
       <select class="t-sel" id="pickerLevel" onchange="renderPicker()">
         <option value="">All levels</option>
         <option value="1">Lv 1</option><option value="2">Lv 2</option><option value="3">Lv 3</option>
-        <option value="4">Lv 4</option><option value="5">Lv 5</option><option value="6">Lv 6 ★</option>
+        <option value="4">Lv 4</option><option value="5">Lv 5</option>
       </select>
       <input class="t-search" id="pickerQ" placeholder="Search…" oninput="renderPicker()" style="flex:1">
+      <label class="pick-later"><input type="checkbox" id="pickerLater" onchange="renderPicker()"> Show what unlocks later</label>
     </div>
+    <div class="pick-note" id="pickerNote"></div>
     <div class="modal-list" id="pickerList"></div>
   </div>
 </div>
@@ -1885,7 +1888,9 @@ body.cb{--grn:#4a9be8;--red:#ff8a1f}
     <div class="modal-filters">
       <select class="t-sel" id="abilCatFilter" onchange="renderAbilPicker()"><option value="">All categories</option></select>
       <input class="t-search" id="abilQ" placeholder="Search…" oninput="renderAbilPicker()" style="flex:1">
+      <label class="pick-later"><input type="checkbox" id="abilLater" onchange="renderAbilPicker()"> Show what unlocks later</label>
     </div>
+    <div class="pick-note" id="abilPickerNote"></div>
     <div class="modal-list" id="abilPickerList"></div>
   </div>
 </div>
@@ -2613,12 +2618,13 @@ function freeMoveCount(){return (S.moves||[]).filter(m=>m.free).length;}
 // Everyone knows the level-0 "All" Normal moves for free (rulebook: "Creating a Character").
 function ensureFreeMoves(){
   S.moves=S.moves||[];
-  (GD.normalMoves||[]).filter(m=>m.l===0&&m.sub==='All').forEach(m=>{
+  (GD.normalMoves||[]).filter(m=>m.l===0&&m.sub==='All'&&!(S.noFree||[]).includes(m.n)).forEach(m=>{
     if(!S.moves.some(x=>x.n===m.n))S.moves.unshift({...m,type:'Normal',plusCount:0,equipped:true,free:true});
     else S.moves.forEach(x=>{if(x.n===m.n)x.free=true;});
   });
 }
 function migrateState(){
+  if(S.style==='Both')S.style='Mixed';   // the first creator saved 'Both'; the Stats tab calls it Mixed
   ['sub1','sub2','sub3'].forEach(k=>{if(S[k])S[k]=canonSub(S[k]);});
   if(S.skillProfs&&S.skillProfs['Animal Handling']!=null){S.skillProfs['Pokémon Handling']=S.skillProfs['Animal Handling'];delete S.skillProfs['Animal Handling'];}
   if(!Array.isArray(S.lvlLog))S.lvlLog=[];
@@ -3602,6 +3608,57 @@ function condCard(title,body,btns){let d=$i('condRem');if(!d){d=ce('div');d.id='
   d.innerHTML='<div class="cr-t">'+title+'</div><div class="cr-b">'+body+'</div><div class="cr-btns">'+(btns||'<button class="btn-sm" onclick="condClose()">Got it</button>')+'</div>';d.style.display='block';clearTimeout(d._t);d._t=setTimeout(condClose,btns?45000:15000);}
 function condClose(){const d=$i('condRem');if(d)d.style.display='none';}
 function condHurt(n,what){adjustHP(-n);persist();pushRollLog('🩹 '+(S.charName||'')+' takes '+n+' damage ('+what+')');condClose();}
+// 🎓 what a character may learn by themselves (the rules sheet's "Creating a Character" tab). Moves: from your 1–2 types,
+// up to the move level your character level unlocks (MV_UNLOCK), only your style's kind (Physical or Special; with one type
+// you may be Mixed = both), plus Normal moves from your subclasses ('All' = everyone). Abilities: your types', your
+// subclasses' and the 'All' ones, up to your level. Anything else (other types, legendary Lv 6 moves, gifts) only comes from
+// the DM (⭐ meta/grant, grantUpdate). The creator, the + Add pickers and the counters use these; level-0 moves stay free.
+function lrnOf(o){o=o||{};return {t:[o.type1,o.type2].filter(Boolean),style:o.style||'',lv:Math.max(1,parseInt(o.level)||1),subs:[o.sub1,o.sub2,o.sub3].map(canonSub).filter(Boolean)};}
+function mvLv(m){return m.l==null||m.l===''||isNaN(+m.l)?1:+m.l;}
+function unlockAt(ml){for(let l=1;l<=20;l++)if((MV_UNLOCK[l]||1)>=ml)return l;return 0;}
+function lrnMove(m,L){   // '' = may learn it now; otherwise why not: free | dm | sub | type | style | lvl
+  const ml=mvLv(m);if(ml<=0)return 'free';
+  if(m.type==='Normal'){const sb=canonSub(m.sub||'');if(ml>5||/legend|gift/i.test(sb))return 'dm';if(sb&&!/^all$/i.test(sb)&&!L.subs.includes(sb))return 'sub';}
+  else{if(!L.t.includes(m.type))return 'type';if(ml>5)return 'dm';if((L.style==='Physical'||L.style==='Special')&&(m.s==='Physical'||m.s==='Special')&&m.s!==L.style)return 'style';}
+  return ml>(MV_UNLOCK[L.lv]||1)?'lvl':'';}
+function lrnAbil(a,L){const c=canonSub(a.cat||'');if(!(/^all/i.test(c)||L.t.includes(c)||L.subs.includes(c)))return 'cat';
+  return a.l!=null&&a.l!==''&&!isNaN(+a.l)&&+a.l>L.lv?'lvl':'';}
+function lrnMoves(L,later){return allMovePool().filter(m=>{const w=lrnMove(m,L);return w===''||(later&&w==='lvl');});}
+function abilPool(){if(abilPool._c)return abilPool._c;const p=[];Object.entries(GD.abilities||{}).forEach(([cat,a])=>(a||[]).forEach(x=>{if(x&&x.n)p.push(Object.assign({cat},x));}));return(abilPool._c=p);}
+function lrnAbils(L,later){return abilPool().filter(a=>{const w=lrnAbil(a,L);return w===''||(later&&w==='lvl');});}
+function lrnWhy(w,m,L,ab){return w==='lvl'?'Unlocks at level '+(ab?+m.l:unlockAt(mvLv(m))):w==='style'?m.s+' move (you’re '+L.style+')':w==='sub'?'Needs the '+canonSub(m.sub)+' subclass':w==='type'||w==='cat'?'Not one of yours':w==='dm'?'Only from your DM':'';}
+function myMoveCount(){return (S.moves||[]).filter(m=>!m.free&&!m.dm).length;}   // free level-0 moves and the DM's ⭐ don't count
+function myAbilCount(){return (S.abilities||[]).filter(a=>!a.dm).length;}
+function lrnSummary(L){const st=L.style==='Physical'||L.style==='Special'?L.style+' ':'';
+  return (L.t.length?L.t.join(' and ')+' '+st+'moves up to level '+(MV_UNLOCK[L.lv]||1)+', plus ':'')+'Normal moves for everyone'+(L.subs.length?' and from '+L.subs.join(', '):'');}
+// the Stats tab's lists follow the same rules: Mixed only with one type; the subclasses your style can take (Mixed: all, with a
+// warning under Features); one of Monk / Weapon Master / Mage; no subclass twice; a 2nd subclass at level 5, a 3rd at level 10.
+// Options are greyed out, never removed, and whatever is already chosen stays.
+function subOpts(){const st=$i('fStyle');if(st)[...st.options].forEach(o=>{o.disabled=o.value==='Mixed'&&!!S.type2&&S.style!=='Mixed';});
+  const lv=lvl(),all=[S.sub1,S.sub2,S.sub3].map(canonSub);
+  [['fSub1','sub1',1],['fSub2','sub2',5],['fSub3','sub3',10]].forEach(([id,k,at],ix)=>{const sel=$i(id);if(!sel)return;const cur=canonSub(S[k]),others=all.filter((x,j)=>j!==ix&&x);
+    sel.disabled=lv<at&&!cur;sel.title=lv<at&&!cur?'Your '+(ix===1?'second':'third')+' subclass comes at level '+at+'.':'';
+    [...sel.options].forEach(o=>{if(!o.value||o.value===cur){o.disabled=false;return;}const need=(GD.subclassStyle||{})[o.value]||'Any';
+      o.disabled=(need!=='Any'&&(S.style==='Physical'||S.style==='Special')&&need!==S.style)||others.includes(o.value)||(PLUS_PICK_ONE.includes(o.value)&&others.some(x=>PLUS_PICK_ONE.includes(x)));});});}
+// ⭐ moves and abilities from the DM: meta/grant/<id> = {pk, op:'add'|'del', k:'mv'|'ab', n, ty, cat, by, t}, written by the
+// dashboard. My sheet applies the ones for me once (ids remembered in S._gd), then deletes them. A DM move or ability carries
+// dm:1: it doesn't count toward my limit and only the DM takes it away. A free move the DM took away goes in S.noFree.
+function grantUpdate(G){if(!G||typeof G!=='object'||!S.playerKey||!S.campaignId)return;const me=Sync.key(S.playerKey),msgs=[];let ch=false;S._gd=Array.isArray(S._gd)?S._gd:[];
+  Object.keys(G).sort().forEach(id=>{const g=G[id];if(!g||Sync.key(String(g.pk||''))!==me)return;
+    if(!S._gd.includes(id)){S._gd=S._gd.concat(id).slice(-60);const r=grantApply(g);if(r)msgs.push(r);ch=true;}
+    Sync.delMeta(S.campaignId,'grant/'+id).catch(()=>{});});
+  if(!ch)return;persist();renderMyMoves();renderMyAbils();refreshScoresFromAbilities();refreshStrip();if(msgs.length)tbToast(msgs.join(' · '));}
+function grantApply(g){const n=String(g.n||'').trim();if(!n)return '';S.moves=S.moves||[];S.abilities=S.abilities||[];
+  if(g.k==='ab'){const i=S.abilities.findIndex(a=>a.n===n);
+    if(g.op==='del'){if(i<0)return '';S.abilities.splice(i,1);return 'Your DM took away '+n;}
+    const a=abilPool().find(x=>x.n===n&&(!g.cat||x.cat===g.cat))||abilPool().find(x=>x.n===n);if(!a||(i>=0&&!/^all/i.test(a.cat)))return '';
+    S.abilities.push({n:a.n,cat:a.cat,l:a.l,b:a.b,e:a.e,d:a.d,dm:1});return '⭐ Your DM gave you '+n;}
+  const i=S.moves.findIndex(m=>m.n===n);
+  if(g.op==='del'){if(i<0)return '';if(S.moves[i].free)S.noFree=[...new Set((S.noFree||[]).concat(n))];S.moves.splice(i,1);return 'Your DM took away '+n;}
+  const m=allMovePool().find(x=>x.n===n&&(!g.ty||x.type===g.ty))||allMovePool().find(x=>x.n===n);if(!m||i>=0)return '';
+  if(mvLv(m)<=0&&m.sub==='All'){S.noFree=(S.noFree||[]).filter(x=>x!==n);S.moves.unshift({...m,plusCount:0,equipped:true,free:true});}   // a free move given back
+  else S.moves.push({...m,plusCount:0,equipped:true,dm:1});
+  return '⭐ Your DM gave you '+n;}
 // 🧭 the character creator: step by step for a new player. Nothing changes until "Create my character"; then it fills in the
 // sheet (name, types, style, ability scores, subclass, Lv 1 moves and abilities, story, Energy) and reloads.
 let CC=null;
@@ -3610,28 +3667,40 @@ function ccBlank(){return !S.charName&&!S.type1&&!(S.moves||[]).some(m=>!m.free)
 function ccOpen(){if(!ccBlank()&&!confirm('Start the character creator? When you finish, it replaces this character’s name, types, style, scores, moves and abilities (your notes, bag and team stay).'))return;
   CC={step:0,name:S.charName||'',player:S.player||'',t1:'',t2:'',style:'',how:'array',pool:[15,14,13,12,10,8],st:{},sub:'',mv:[],ab:[],bg:S.background||'',align:S.alignment||'',pers:S.personality||'',e1:'',e2:''};ccRender();}
 function ccClose(){$i('ccBox')?.remove();CC=null;}
-function ccMoves(){const out=[],mx=MV_UNLOCK[1]||1;[CC.t1,CC.t2].filter(Boolean).forEach(t=>(GD.movesByType[t]||[]).forEach(m=>{if((m.l||1)<=mx)out.push(Object.assign({},m,{type:t}));}));
-  (GD.normalMoves||[]).forEach(m=>{if((m.l||1)<=mx&&(!m.sub||/all/i.test(m.sub)||m.sub===CC.sub)&&!out.some(o=>o.n===m.n))out.push(Object.assign({},m,{type:'Normal'}));});
-  const free=new Set((S.moves||[]).filter(m=>m.free).map(m=>m.n));return out.filter(m=>!free.has(m.n)&&!/^(none|—)?$/i.test(m.n||''));}
-function ccAbils(){const out=[],cats=[CC.t1,CC.t2,CC.sub].filter(Boolean).concat(Object.keys(GD.abilities||{}).filter(k=>/^all/i.test(k)));
-  [...new Set(cats)].forEach(cat=>(GD.abilities[cat]||[]).forEach(a=>{if((a.l||1)<=1&&!out.some(o=>o.n===a.n))out.push(Object.assign({cat},a));}));return out;}
+function ccL(){return lrnOf({type1:CC.t1,type2:CC.t2,style:CC.style,level:1,sub1:CC.sub});}
+function ccMoves(){const rk=m=>m.type==='Normal'?(m.sub&&!/^all$/i.test(m.sub)?3:2):(m.type===CC.t1?0:1),seen=new Set();   // your types first, then Normal
+  return lrnMoves(ccL()).filter(m=>{if(/^(none|—)?$/i.test(m.n||'')||seen.has(m.n))return false;seen.add(m.n);return true;}).map((m,i)=>[m,i]).sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).map(a=>a[0]);}
+function ccAbils(){const rk=a=>a.cat===CC.t1?0:a.cat===CC.t2?1:/^all/i.test(a.cat)?3:2,seen=new Set();
+  return lrnAbils(ccL()).filter(a=>!seen.has(a.n)&&seen.add(a.n)).map((a,i)=>[a,i]).sort((x,y)=>rk(x[0])-rk(y[0])||x[1]-y[1]).map(x=>x[0]);}
+function ccPrune(){if(!CC)return;if(CC.t2&&CC.style==='Mixed')CC.style='';const need=(GD.subclassStyle||{})[CC.sub];
+  if(CC.sub&&need&&need!=='Any'&&(CC.style==='Physical'||CC.style==='Special')&&need!==CC.style)CC.sub='';
+  const mv=new Set(ccMoves().map(m=>m.n)),ab=new Set(ccAbils().map(a=>a.n));CC.mv=CC.mv.filter(n=>mv.has(n));CC.ab=CC.ab.filter(n=>ab.has(n));}
 function ccScore(ab){const v=CC.st[ab];return v==null||v===''?null:+v;}
 function ccOk(){const s=CC.step;if(s===0)return !!CC.name.trim();if(s===1)return !!CC.t1;if(s===2)return !!CC.style;if(s===3)return ['STR','DEX','CON','INT','WIS','CHA'].every(a=>ccScore(a)!=null);return true;}
-function ccRender(){if(!CC)return;let d=$i('ccBox');if(!d){d=ce('div');d.id='ccBox';d.className='tb-ov';document.body.appendChild(d);}
+function ccRender(){if(!CC)return;ccPrune();let d=$i('ccBox');if(!d){d=ce('div');d.id='ccBox';d.className='tb-ov';document.body.appendChild(d);}
   const s=CC.step,AB=['STR','DEX','CON','INT','WIS','CHA'],nMv=TOT_MV[1]||5,nAb=TOT_AB[1]||2;let b='';
   if(s===0)b='<p class="tb-mut">Welcome! This walks you through making a character. You can change anything on the sheet afterwards.</p><label>Character name<input id="ccName" maxlength="40" value="'+escH(CC.name)+'" placeholder="e.g. Omen"></label><label style="display:block;margin-top:8px">Your name<input id="ccPlayer" maxlength="40" value="'+escH(CC.player)+'" placeholder="Optional"></label>';
   else if(s===1)b='<p class="tb-mut">Your types decide which moves and abilities you can learn, and what you’re strong or weak against. Pick a main type, and a second one if you like.</p><div class="cc-h">Main type</div><div class="cc-types">'+TYPES.map(t=>'<button class="cc-ty'+(CC.t1===t?' on':'')+'" style="--t:'+tc(t)+'" onclick="CC.t1=\''+t+'\';if(CC.t2===\''+t+'\')CC.t2=\'\';ccRender()">'+t+'</button>').join('')+'</div>'
     +'<div class="cc-h">Second type <span class="tb-mut">(optional)</span></div><div class="cc-types"><button class="cc-ty'+(!CC.t2?' on':'')+'" onclick="CC.t2=\'\';ccRender()">None</button>'+TYPES.filter(t=>t!==CC.t1).map(t=>'<button class="cc-ty'+(CC.t2===t?' on':'')+'" style="--t:'+tc(t)+'" onclick="CC.t2=\''+t+'\';ccRender()">'+t+'</button>').join('')+'</div>';
-  else if(s===2)b='<p class="tb-mut">Your style is how you fight. It sets your hit die (how much HP you gain).</p><div class="cc-cards">'+[['Physical','d10 hit die','Up close: strikes, claws and tackles.'],['Both','d8 hit die','A bit of each.'],['Special','d6 hit die','From a distance: beams, spells and elements.']].map(([n,h,x])=>'<button class="cc-card'+(CC.style===n?' on':'')+'" onclick="CC.style=\''+n+'\';ccRender()"><b>'+n+'</b><small>'+h+'</small><span>'+x+'</span></button>').join('')+'</div>';
+  else if(s===2){const one=!CC.t2,ty=[CC.t1,CC.t2].filter(Boolean).join(' / '),cnt=st=>lrnMoves(lrnOf({type1:CC.t1,type2:CC.t2,style:st,level:1})).filter(m=>m.type!=='Normal').length;
+    const opts=[['Physical','d10 hit die','Up close: strikes, claws and tackles. You learn only the Physical moves of your type'+(one?'':'s')+'.'],one&&['Mixed','d8 hit die','A bit of each: with one type you can learn its Physical and its Special moves.'],['Special','d6 hit die','From a distance: beams, spells and elements. You learn only the Special moves of your type'+(one?'':'s')+'.']].filter(Boolean);
+    b='<p class="tb-mut">'+(one?'With one type you can learn both kinds of its moves (Mixed), or stick to one kind.':'With two types you pick <b>Physical</b> or <b>Special</b>, and you learn only that kind of move from both types.')+' Your style also sets your hit die (how much HP you gain).</p><div class="cc-cards">'
+      +opts.map(([n,h,t])=>{const c=cnt(n);return '<button class="cc-card'+(CC.style===n?' on':'')+'" onclick="CC.style=\''+n+'\';ccRender()"><b>'+(n==='Mixed'?'Both (Mixed)':n)+'</b><small>'+h+'</small><span>'+t+'</span><small class="cc-n'+(c<3?' low':'')+'">'+c+' level 1 '+escH(ty)+' move'+(c===1?'':'s')+'</small></button>';}).join('')+'</div>'
+      +'<p class="tb-mut" style="margin-top:8px">Some types have only a few moves of one kind (like Special Ground or Physical Fairy). Check the counts, and ask your DM if you’re unsure.</p>';}
   else if(s===3){const used=v=>AB.filter(a=>ccScore(a)===v).length,cnt=v=>CC.pool.filter(x=>x===v).length;
     b='<p class="tb-mut">Ask your DM which way your group makes ability scores.</p><div class="cc-how">'+[['array','Standard set (15, 14, 13, 12, 10, 8)'],['roll','Roll them (4d6, drop the lowest)'],['own','Type my own']].map(([k,n])=>'<label><input type="radio" name="ccHow" '+(CC.how===k?'checked':'')+' onchange="ccHow(\''+k+'\')" style="width:auto"> '+n+'</label>').join('')+'</div>'
       +(CC.how==='roll'?'<div class="cc-r"><button class="tb-p" onclick="ccRoll()">🎲 Roll six scores</button><span class="tb-mut">'+(CC.pool.length?'Rolled: '+CC.pool.join(', '):'')+'</span></div>':'')
       +'<div class="cc-stats">'+AB.map(a=>{const v=ccScore(a);return '<div class="cc-st"><b>'+a+'</b>'+(CC.how==='own'?'<input type="number" min="3" max="20" value="'+(v==null?'':v)+'" onchange="CC.st.'+a+'=this.value?Math.max(3,Math.min(20,+this.value)):null;ccRender()">'
         :'<select onchange="CC.st.'+a+'=this.value===\'\'?null:+this.value;ccRender()"><option value="">—</option>'+[...new Set(CC.pool)].sort((x,y)=>y-x).map(p=>'<option value="'+p+'"'+(v===p?' selected':'')+(v!==p&&used(p)>=cnt(p)?' disabled':'')+'>'+p+'</option>').join('')+'</select>')
         +'<i>'+(v==null?'':fmt(mod(v)))+'</i></div>';}).join('')+'</div>';}
-  else if(s===4)b='<p class="tb-mut">Your Normal subclass adds a bonus and some Normal moves. Ask your DM if you’re unsure.</p><div class="cc-cards cc-subs">'+SUBS.map(n=>'<button class="cc-card'+(CC.sub===n?' on':'')+'" onclick="CC.sub=\''+n+'\';ccRender()"><b>'+escH(n)+'</b><span>'+escH((GD.subclassBonuses||{})[n]||'')+'</span></button>').join('')+'<button class="cc-card'+(!CC.sub?' on':'')+'" onclick="CC.sub=\'\';ccRender()"><b>Decide later</b></button></div>';
-  else if(s===5){const L=ccMoves();b='<p class="tb-mut">Pick up to <b>'+nMv+'</b> level 1 moves ('+CC.mv.length+' picked). The free level-0 moves are added for you.</p><div class="cc-list">'+(L.length?L.map((m,i)=>{const on=CC.mv.includes(m.n);return '<label class="cc-it'+(on?' on':'')+'" style="--t:'+tc(m.type)+'"><input type="checkbox" style="width:auto" '+(on?'checked':'')+(!on&&CC.mv.length>=nMv?' disabled':'')+' onchange="ccPickI(\'mv\','+i+','+nMv+')"><span><b>'+escH(m.n)+'</b> <small>'+escH(m.type)+(m.c!=null&&m.c!==''?' · '+escH(String(m.c))+' E':'')+(m.d&&!isNone(m.d)?' · '+escH(m.d):'')+'</small><em>'+escH(String(m.fx||m.oc||'').slice(0,120))+'</em></span></label>';}).join(''):'<div class="tb-mut">No level 1 moves found for these types.</div>')+'</div>';}
-  else if(s===6){const L=ccAbils();b='<p class="tb-mut">Pick up to <b>'+nAb+'</b> abilities ('+CC.ab.length+' picked). Their bonuses (like +1 DEX) are added to your sheet by themselves.</p><div class="cc-list">'+(L.length?L.map((a,i)=>{const on=CC.ab.includes(a.n);return '<label class="cc-it'+(on?' on':'')+'" style="--t:'+tc(a.cat)+'"><input type="checkbox" style="width:auto" '+(on?'checked':'')+(!on&&CC.ab.length>=nAb?' disabled':'')+' onchange="ccPickI(\'ab\','+i+','+nAb+')"><span><b>'+escH(a.n)+'</b> <small>'+escH(a.cat)+(a.b?' · '+escH(a.b):'')+'</small><em>'+escH(String(a.e||'').slice(0,120))+'</em></span></label>';}).join(''):'<div class="tb-mut">No level 1 abilities found.</div>')+'</div>';}
+  else if(s===4){const stl=CC.style==='Physical'||CC.style==='Special'?CC.style:'',ok=n=>{const need=(GD.subclassStyle||{})[n]||'Any';return need==='Any'||!stl||need===stl;};
+    const info=n=>{const mv=allMovePool().filter(m=>m.type==='Normal'&&canonSub(m.sub||'')===n&&mvLv(m)===1).length,ab=abilPool().filter(a=>canonSub(a.cat)===n&&+a.l===1).length;return mv+' level 1 move'+(mv===1?'':'s')+' · '+ab+' level 1 abilit'+(ab===1?'y':'ies');};
+    b='<p class="tb-mut">Your Normal subclass gives you a passive bonus, plus Normal moves and abilities to pick from. You get a second one at level 5 and a third at level 10.'+(stl?' These are the ones a '+stl+' character can take.':'')+' Ask your DM if you’re unsure.</p><div class="cc-cards cc-subs">'
+      +SUBS.filter(ok).map(n=>{const need=(GD.subclassStyle||{})[n]||'Any';return '<button class="cc-card'+(CC.sub===n?' on':'')+'" onclick="CC.sub=\''+n+'\';ccRender()"><b>'+escH(n)+'</b><span>'+escH((GD.subclassBonuses||{})[n]||'')+'</span><small class="cc-n">'+info(n)+(need!=='Any'&&CC.style==='Mixed'?' · '+need+' only: check with your DM':'')+'</small></button>';}).join('')
+      +'<button class="cc-card'+(!CC.sub?' on':'')+'" onclick="CC.sub=\'\';ccRender()"><b>Decide later</b></button></div>';}
+  else if(s===5){const L=ccMoves(),stl=CC.style==='Physical'||CC.style==='Special'?CC.style:'',grp=m=>m.type==='Normal'?'Normal · '+(m.sub&&!/^all$/i.test(m.sub)?canonSub(m.sub):'everyone'):m.type+(stl?' · '+stl:'');let last='';
+    b='<p class="tb-mut">Pick up to <b>'+nMv+'</b> level 1 moves ('+CC.mv.length+' picked). These are the moves your types, style and subclass let you learn; the free level-0 moves are added for you. Moves from other types can come later from your DM (mentors, tutors, TMs).</p><div class="cc-list">'+(L.length?L.map((m,i)=>{const on=CC.mv.includes(m.n),g=grp(m),h=g!==last?'<div class="cc-g" style="--t:'+tc(m.type)+'">'+escH(g)+'</div>':'';last=g;return h+'<label class="cc-it'+(on?' on':'')+'" style="--t:'+tc(m.type)+'"><input type="checkbox" style="width:auto" '+(on?'checked':'')+(!on&&CC.mv.length>=nMv?' disabled':'')+' onchange="ccPickI(\'mv\','+i+','+nMv+')"><span><b>'+escH(m.n)+'</b> <small>'+escH(m.type)+(m.s?' · '+escH(m.s):'')+(m.c!=null&&m.c!==''?' · '+escH(String(m.c))+' E':'')+(m.d&&!isNone(m.d)?' · '+escH(m.d):'')+'</small><em>'+escH(String(m.fx||m.oc||'').slice(0,120))+'</em></span></label>';}).join(''):'<div class="tb-mut">No level 1 moves fit these choices. Go back and try another style or subclass, or ask your DM.</div>')+'</div>';}
+  else if(s===6){const L=ccAbils();let last='';b='<p class="tb-mut">Pick up to <b>'+nAb+'</b> abilities ('+CC.ab.length+' picked) from your types and subclass. Their bonuses (like +1 DEX) are added to your sheet by themselves.</p><div class="cc-list">'+(L.length?L.map((a,i)=>{const on=CC.ab.includes(a.n),g=canonSub(a.cat),h=g!==last?'<div class="cc-g" style="--t:'+tc(a.cat)+'">'+escH(g)+'</div>':'';last=g;return h+'<label class="cc-it'+(on?' on':'')+'" style="--t:'+tc(a.cat)+'"><input type="checkbox" style="width:auto" '+(on?'checked':'')+(!on&&CC.ab.length>=nAb?' disabled':'')+' onchange="ccPickI(\'ab\','+i+','+nAb+')"><span><b>'+escH(a.n)+'</b> <small>'+escH(a.cat)+(a.b?' · '+escH(a.b):'')+'</small><em>'+escH(String(a.e||'').slice(0,120))+'</em></span></label>';}).join(''):'<div class="tb-mut">No level 1 abilities fit these choices.</div>')+'</div>';}
   else if(s===7)b='<p class="tb-mut">All optional: fill in what you know now.</p><label>Background / origin<input id="ccBg" value="'+escH(CC.bg)+'" placeholder="e.g. Grew up on the docks"></label><label style="display:block;margin-top:8px">Personality<input id="ccPers" value="'+escH(CC.pers)+'" placeholder="e.g. Slightly whimsical, loyal to a fault"></label>'
     +'<div class="cc-h">Max Energy <span class="tb-mut">(your DM tells you; the rules table says '+(PP_TBL[1]||10)+' at level 1)</span></div><div class="cc-r"><label>'+escH(CC.t1||'Type 1')+' <input id="ccE1" type="number" min="0" value="'+escH(CC.e1)+'" style="width:80px"></label>'+(CC.t2?'<label>'+escH(CC.t2)+' <input id="ccE2" type="number" min="0" value="'+escH(CC.e2)+'" style="width:80px"></label>':'')+'</div>';
   else{const die=CC.style==='Physical'?10:CC.style==='Special'?6:8,hp=Math.max(1,die+mod(ccScore('CON')||10));
@@ -3762,14 +3831,14 @@ function flashMoveMsg(i,text,isErr){
 function refreshStrip(){
   const l=lvl();
   const b=abilityBonuses();
-  $i('moveCount').textContent=S.moves.length-freeMoveCount();   // free level-0 moves don't count
+  $i('moveCount').textContent=myMoveCount();   // free level-0 moves and the DM's ⭐ don't count
   $i('moveMax').textContent=TOT_MV[l]||'—';
   const basePlus=PLUS_MV[l]||0,extra=plusSlots()-basePlus;
   const pmEl=$i('plusMovesTotal');
   if(pmEl) pmEl.innerHTML = extra>0 ? (basePlus+extra)+'<span class="bonus-tag">+'+extra+'</span>' : String(basePlus);
   // ability counters
   const acEl=$i('abilCount');const amEl=$i('abilMax');
-  if(acEl)acEl.textContent=S.abilities.length;
+  if(acEl)acEl.textContent=myAbilCount();
   if(amEl)amEl.textContent=TOT_AB[l]||'—';
   renderLevelUp();   // #6 keep the level-up nudge in sync
 }
@@ -3952,7 +4021,7 @@ function renderMyMoves(){
     // art window + stage ribbon + equip star
     const art=ce('div');art.className='tcg-art';
     art.innerHTML='<div class="burst"></div><div class="glyph">'+typeGlyph(m.type)+'</div><div class="foil"></div>';
-    const stage=ce('div');stage.className='tcg-stage';stage.textContent=(m.free?'FREE · ':'')+'Lv '+(m.l??'—')+(m.s?' · '+m.s:'');art.appendChild(stage);
+    const stage=ce('div');stage.className='tcg-stage';stage.textContent=(m.free?'FREE · ':'')+(m.dm?'⭐ DM · ':'')+'Lv '+(m.l??'—')+(m.s?' · '+m.s:'');art.appendChild(stage);
     const eq=ce('button');eq.className='tcg-equip'+(eqp?' on':'');eq.textContent=eqp?'★':'☆';eq.title=eqp?'Equipped — click to unequip':'Click to equip';
     eq.addEventListener('click',e=>{e.stopPropagation();S.moves[i].equipped=!eqp;renderMyMoves();sched();});
     art.appendChild(eq);inner.appendChild(art);
@@ -4023,7 +4092,8 @@ function renderMyMoves(){
     }
     const del=ce('button');del.className='tcg-del';del.textContent='✕';del.title='Remove move';
     del.addEventListener('click',e=>{e.stopPropagation();if(!confirm('Remove '+m.n+' from your moves?'))return;S.moves.splice(i,1);renderMyMoves();refreshStrip();sched();});
-    if(!m.free)acts.appendChild(del);   // free level-0 moves are always known
+    if(m.dm){const t=ce('span');t.className='tcg-dmtag';t.textContent='⭐ From your DM';t.title='Only your DM can take this away';acts.appendChild(t);}
+    else if(!m.free)acts.appendChild(del);   // free level-0 moves are always known
     inner.appendChild(acts);
 
     card.appendChild(inner);tiltify(card);list.appendChild(card);
@@ -4031,19 +4101,23 @@ function renderMyMoves(){
 }
 
 // ── MOVE PICKER ───────────────────────────────────────
-function openMovePicker(){$i('moveModal').classList.remove('hidden');renderPicker();}
+function openMovePicker(){const sel=$i('pickerType'),ts=lrnOf(S).t.concat('Normal');if(sel){const v=sel.value;sel.innerHTML='<option value="">All my moves</option>'+ts.map(t=>'<option>'+t+'</option>').join('');sel.value=ts.includes(v)?v:'';}
+  $i('moveModal').classList.remove('hidden');renderPicker();}
 function closeMovePicker(){$i('moveModal').classList.add('hidden');}
-function renderPicker(){
+function renderPicker(){   // 🎓 only the moves this character may learn (lrnMove); 🔒 later ones with "Show what unlocks later"
   const tf=$i('pickerType')?.value||'';
   const lf=parseInt($i('pickerLevel')?.value)||0;
-  const q=($i('pickerQ')?.value||'').toLowerCase().trim();
-  const added=new Set(S.moves.map(m=>m.n));
-  let pool=allMovePool();
+  const q=($i('pickerQ')?.value||'').toLowerCase().trim(),later=!!$i('pickerLater')?.checked;
+  const L=lrnOf(S),added=new Set(S.moves.map(m=>m.n)),have=myMoveCount(),max=TOT_MV[L.lv]||0,full=max>0&&have>=max;
+  const note=$i('pickerNote');
+  if(note)note.innerHTML=!L.t.length?'Pick your type(s) on the Stats tab first, or make your character with <b>🧭 the character creator</b> (in ⚙ Settings).'
+    :'<b>You can learn</b> '+escH(lrnSummary(L))+'. <span class="'+(full?'pn-full':'')+'">'+have+' of '+max+' moves'+(full?': remove one to swap it, or wait for your next level.':'.')+'</span> Moves from other types, legendary moves and gifts come from your DM.';
+  let pool=lrnMoves(L,later);
   if(tf)pool=pool.filter(m=>m.type===tf);
-  if(lf)pool=pool.filter(m=>m.l===lf);
+  if(lf)pool=pool.filter(m=>mvLv(m)===lf);
   if(q)pool=pool.filter(m=>m.n.toLowerCase().includes(q)||(m.sub||'').toLowerCase().includes(q));
-  const list=$i('pickerList');
-  if(!pool.length){list.innerHTML='<div class="empty-state"><span class="empty-icon">🔍</span>No moves found.</div>';return;}
+  const list=$i('pickerList'),top=list.scrollTop;
+  if(!pool.length){list.innerHTML='<div class="empty-state"><span class="empty-icon">🔍</span>'+(L.t.length?'No moves you can learn match that.':'No moves to show yet.')+'</div>';return;}
   list.innerHTML='';
   pool.slice(0,160).forEach(mv=>{
     const typeColor=tc(mv.type),isAdded=added.has(mv.n);
@@ -4059,23 +4133,25 @@ function renderPicker(){
     if(!hasStats){const nb=ce('span');nb.className='no-stat-badge';nb.textContent='No stats';cost.appendChild(nb);}
     else cost.textContent=mv.c!=null?mv.c+' E':'free';
     row.appendChild(info);row.appendChild(cost);
+    const w=lrnMove(mv,L);
     if(isAdded){
       const ck=ce('span');ck.className='added-chk';ck.textContent='Added ✓';row.appendChild(ck);
+    } else if(w){
+      const ck=ce('span');ck.className='added-chk locked';ck.textContent='🔒 '+lrnWhy(w,mv,L);row.classList.add('locked');row.appendChild(ck);
     } else {
       const btn=ce('button');btn.className='pick-add';btn.textContent='+ Add';
+      if(full){btn.disabled=true;btn.title='You know all '+max+' moves for level '+L.lv+'.';}
       btn.addEventListener('click',e=>{
-        e.stopPropagation();
+        e.stopPropagation();const mx=TOT_MV[lvl()]||0;if(mx>0&&myMoveCount()>=mx)return;
         S.moves.push({...mv,plusCount:0,equipped:true});
-        row.className='pick-item added';
-        const ck=ce('span');ck.className='added-chk';ck.textContent='Added ✓';
-        btn.replaceWith(ck);
-        renderMyMoves();refreshStrip();sched();
+        renderMyMoves();refreshStrip();sched();renderPicker();
       });
       row.appendChild(btn);
     }
     list.appendChild(row);
   });
   if(pool.length>160){const note=ce('p');note.style.cssText='text-align:center;padding:10px;font-size:11px;color:var(--tx3)';note.textContent=`Showing 160 of ${pool.length} results — filter to narrow.`;list.appendChild(note);}
+  list.scrollTop=top;
 }
 
 // ── ABILITY CARDS ─────────────────────────────────────
@@ -4119,28 +4195,32 @@ function renderMyAbils(){
     const acts=ce('div');acts.className='tcg-acts';
     const del=ce('button');del.className='tcg-del';del.style.flex='1';del.textContent='✕ Remove';del.title='Remove ability';
     del.addEventListener('click',e=>{e.stopPropagation();if(!confirm('Remove '+a.n+'?'))return;S.abilities.splice(i,1);renderMyAbils();refreshStrip();refreshScoresFromAbilities();sched();});
-    acts.appendChild(del);inner.appendChild(acts);
+    if(a.dm){const t=ce('span');t.className='tcg-dmtag';t.textContent='⭐ From your DM';t.title='Only your DM can take this away';acts.appendChild(t);}
+    else acts.appendChild(del);
+    inner.appendChild(acts);
 
     card.appendChild(inner);tiltify(card);list.appendChild(card);
   });
 }
 
-function openAbilPicker(){$i('abilModal').classList.remove('hidden');renderAbilPicker();}
+function openAbilPicker(){const sel=$i('abilCatFilter'),cats=[...new Set(lrnAbils(lrnOf(S),true).map(a=>a.cat))];if(sel){const v=sel.value;sel.innerHTML='<option value="">All my abilities</option>'+cats.map(c=>'<option value="'+escH(c)+'">'+escH(canonSub(c))+'</option>').join('');sel.value=cats.includes(v)?v:'';}
+  $i('abilModal').classList.remove('hidden');renderAbilPicker();}
 function closeAbilPicker(){$i('abilModal').classList.add('hidden');}
-function renderAbilPicker(){
+function renderAbilPicker(){   // 🎓 your types', subclasses' and the 'All' abilities, up to your level (lrnAbil)
   const cf=$i('abilCatFilter')?.value||'';
-  const q=($i('abilQ')?.value||'').toLowerCase().trim();
-  const added=new Set(S.abilities.map(a=>a.n));
-  let items=[];
-  Object.entries(GD.abilities).forEach(([cat,abs])=>{
-    if(cf&&cat!==cf)return;
-    abs.forEach(a=>{if(!q||a.n.toLowerCase().includes(q)||cat.toLowerCase().includes(q))items.push({...a,cat});});
-  });
-  const list=$i('abilPickerList');
-  if(!items.length){list.innerHTML='<div class="empty-state"><span class="empty-icon">🔍</span>No abilities found.</div>';return;}
+  const q=($i('abilQ')?.value||'').toLowerCase().trim(),later=!!$i('abilLater')?.checked;
+  const L=lrnOf(S),added=new Set(S.abilities.map(a=>a.n)),have=myAbilCount(),max=TOT_AB[L.lv]||0,full=max>0&&have>=max;
+  const note=$i('abilPickerNote');
+  if(note)note.innerHTML=!L.t.length?'Pick your type(s) on the Stats tab first, or make your character with <b>🧭 the character creator</b> (in ⚙ Settings).'
+    :'<b>You can pick</b> abilities from '+escH(L.t.concat(L.subs).join(', '))+' and the ones for everyone, up to level '+L.lv+'. <span class="'+(full?'pn-full':'')+'">'+have+' of '+max+' abilities'+(full?': remove one to swap it, or wait for your next level.':'.')+'</span> Other abilities come from your DM.';
+  let items=lrnAbils(L,later);
+  if(cf)items=items.filter(a=>a.cat===cf);
+  if(q)items=items.filter(a=>a.n.toLowerCase().includes(q)||a.cat.toLowerCase().includes(q));
+  const list=$i('abilPickerList'),top=list.scrollTop;
+  if(!items.length){list.innerHTML='<div class="empty-state"><span class="empty-icon">🔍</span>'+(L.t.length?'No abilities you can pick match that.':'No abilities to show yet.')+'</div>';return;}
   list.innerHTML='';
   items.slice(0,150).forEach(a=>{
-    const isAdded=added.has(a.n);
+    const isAdded=added.has(a.n)&&!/^all/i.test(a.cat),w=lrnAbil(a,L);   // the 'All (infinite usage)' ones can be taken again
     const row=ce('div');row.className='pick-item'+(isAdded?' added':'');
     const info=ce('div');info.className='pick-info';
     const pn=ce('div');pn.className='pick-name';pn.textContent=a.n;
@@ -4151,20 +4231,21 @@ function renderAbilPicker(){
     row.appendChild(info);row.appendChild(cat);
     if(isAdded){
       const ck=ce('span');ck.className='added-chk';ck.textContent='Added ✓';row.appendChild(ck);
+    } else if(w){
+      const ck=ce('span');ck.className='added-chk locked';ck.textContent='🔒 '+lrnWhy(w,a,L,true);row.classList.add('locked');row.appendChild(ck);
     } else {
       const btn=ce('button');btn.className='pick-add';btn.textContent='+ Add';
+      if(full){btn.disabled=true;btn.title='You have all '+max+' abilities for level '+L.lv+'.';}
       btn.addEventListener('click',e=>{
-        e.stopPropagation();
+        e.stopPropagation();const mx=TOT_AB[lvl()]||0;if(mx>0&&myAbilCount()>=mx)return;
         S.abilities.push({n:a.n,cat:a.cat,l:a.l,b:a.b,e:a.e,d:a.d});
-        row.className='pick-item added';
-        const ck=ce('span');ck.className='added-chk';ck.textContent='Added ✓';
-        btn.replaceWith(ck);
-        renderMyAbils();refreshStrip();refreshScoresFromAbilities();sched();
+        renderMyAbils();refreshStrip();refreshScoresFromAbilities();sched();renderAbilPicker();
       });
       row.appendChild(btn);
     }
     list.appendChild(row);
   });
+  list.scrollTop=top;
 }
 
 // ── SUBCLASS BANNERS ──────────────────────────────────
@@ -4233,6 +4314,7 @@ function restore(){
   refreshSubBanner('sub1','sub1Banner');// no sub1Banner exists but safe
   refreshSubBanner('sub2','sub2Banner');
   refreshSubBanner('sub3','sub3Banner');
+  subOpts();   // 🎓 grey out the styles / subclasses the rules don't allow
 }
 
 // ── BIND ALL INPUTS ───────────────────────────────────
@@ -4254,18 +4336,18 @@ function bindAll(){
   wire('fInventory','inventory');
   wire('fBackstory','backstory');
   // subclasses can change +Move slots (Monk/Weapon Master/Mage)
-  wire('fSub1','sub1',()=>{buildFeatures();updateTopbar();buildPPBars();refreshStrip();});
-  wire('fSub2','sub2',()=>{refreshSubBanner('sub2','sub2Banner');buildFeatures();buildPPBars();refreshStrip();});
-  wire('fSub3','sub3',()=>{refreshSubBanner('sub3','sub3Banner');buildFeatures();buildPPBars();refreshStrip();});
+  wire('fSub1','sub1',()=>{subOpts();buildFeatures();updateTopbar();buildPPBars();refreshStrip();});
+  wire('fSub2','sub2',()=>{subOpts();refreshSubBanner('sub2','sub2Banner');buildFeatures();buildPPBars();refreshStrip();});
+  wire('fSub3','sub3',()=>{subOpts();refreshSubBanner('sub3','sub3Banner');buildFeatures();buildPPBars();refreshStrip();});
 
   $i('fType1').addEventListener('change',function(){
     S.type1=this.value;setAccent(this.value);updateTopbar();buildFeatures();buildPPBars();refreshCombat();renderTypeChart();sched();
   });
   $i('fType2').addEventListener('change',function(){
-    S.type2=this.value;updateTopbar();buildFeatures();buildPPBars();sched();
+    S.type2=this.value;subOpts();updateTopbar();buildFeatures();buildPPBars();sched();
   });
   $i('fStyle').addEventListener('change',function(){
-    S.style=this.value;buildFeatures();updateTopbar();renderLevelLog();sched();
+    S.style=this.value;subOpts();buildFeatures();updateTopbar();renderLevelLog();sched();
   });
   $i('fLevel').addEventListener('change',function(){
     const was=parseInt(S.level)||1;
@@ -4273,7 +4355,7 @@ function bindAll(){
     if(S.level>was)setTimeout(()=>openLevelUp(S.level,was),60);   // ⬆ walk through the new level
     refreshCombat();refreshAllSaves();refreshAllSkills();
     buildPPBars();refreshStrip();buildFeatures();
-    buildLvlTable();buildReference();updateTopbar();sched();
+    buildLvlTable();buildReference();updateTopbar();subOpts();sched();
   });
   $i('fHpCur').addEventListener('input',function(){S.hpCur=this.value;refreshHP();sched();});
   $i('fHpMax').addEventListener('input',function(){S.hpMax=this.value;refreshHP();sched();});
@@ -4701,8 +4783,8 @@ function renderConditions(){
 /* ════════════════ LEVEL-UP ASSISTANT (#6) ════════════════ */
 function renderLevelUp(){
   const el=$i('levelUpBanner');if(!el)return;const l=lvl();
-  const owedAb=(TOT_AB[l]||0)-(S.abilities?.length||0);
-  const owedMv=(TOT_MV[l]||0)-((S.moves?.length||0)-freeMoveCount());
+  const owedAb=(TOT_AB[l]||0)-myAbilCount();
+  const owedMv=(TOT_MV[l]||0)-myMoveCount();
   const usedPlus=(S.moves||[]).reduce((s,m)=>s+(parseInt(m.plusCount)||0),0);
   const owedPlus=plusSlots()-usedPlus;
   const bits=[];
@@ -4828,7 +4910,7 @@ function applyCampaign(d){
     renderBroadcast(d._msg);
     hoUpdate(d._handouts,d._handoutNow,S.campaignId,aid=>Sync.asset(S.campaignId,aid));partyUpdate(d._cards);   // 📜 handouts, 🗂 party board
     CAMP_PLAYERS={};for(const k in d)if(k[0]!=='_'&&d[k]&&typeof d[k]==='object')CAMP_PLAYERS[k]=d[k];
-    tbUpdate({say:d._say,evolve:d._evolve,music:d._music,world:d._world,dex:d._dex,people:d._people,quiz:d._quiz});evoCheck(d._evolve);shopUpdate(d._shop);lootUpdate(d._loot);whUpdate(d._whisper);tbBarRender();   // 🎭 table extras
+    tbUpdate({say:d._say,evolve:d._evolve,music:d._music,world:d._world,dex:d._dex,people:d._people,quiz:d._quiz});evoCheck(d._evolve);shopUpdate(d._shop);lootUpdate(d._loot);grantUpdate(d._grant);whUpdate(d._whisper);tbBarRender();   // 🎭 table extras
     ENC=d._battle||d._init||null;FOE_HP=['exact','pct','vague','none'].includes(d._foehp)?d._foehp:'pct';   // 🛡 the DM's choice
     renderInitStrip(ENC);
     const wasActive=_battleActive;

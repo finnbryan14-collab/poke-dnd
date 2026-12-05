@@ -184,6 +184,7 @@ details.adv{margin-top:16px;font-size:12px;color:var(--tx2)}details.adv>summary{
 .dice-result .crit{color:var(--grn)}
 .dice-result .fumble{color:var(--red)}
 .dice-log{display:flex;flex-direction:column;gap:3px;max-height:120px;overflow-y:auto}
+.gr-h{font-size:11px;font-weight:800;color:var(--tx);margin:2px 0 4px}.gr-note{font-size:11px;color:var(--tx3);line-height:1.45;margin-bottom:6px}.gr-pend{font-size:11px;color:var(--tx2);margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.gr-pend span{display:inline-flex;gap:4px;align-items:center;background:var(--bg3,#222a3a);border-radius:6px;padding:2px 4px 2px 7px}
 .qz-now{display:flex;gap:12px;align-items:center;margin-top:10px}.qz-now img{width:84px;height:84px;object-fit:contain;flex-shrink:0}.dice-log-entry.sec{border-left:3px solid #c77dff;padding-left:7px;background:rgba(199,125,255,.07)}
 .dice-log-entry{font-size:11px;color:var(--tx3);padding:3px 8px;border-bottom:1px solid var(--bdr)}
 .dice-log-entry:last-child{border-bottom:none}
@@ -1745,6 +1746,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='k'|
 // 📋 Rules gaps: moves in the rules sheet with no numbers yet (no Energy cost, damage or effect) and abilities with no bonus or
 // effect. Moves come from NPC_MOVES, abilities from RULES_ABIL_GAPS; tools/import_rules.py refreshes both.
 const RULES_ABIL_GAPS={"Barbaric":["Reckless","Sheer Force","Anger Point","Anger Shell","Huge Power"],"Bug":["Sticky Hold","Tangling Hair"],"Cosmic":["Dazzling","Tinted Lens","Wonder Skin","Super Luck"],"Dark":["Merciless","Mold Breaker","Shadow Tag"],"Dragon":["Marvel Scale"],"Electric":["Lightning Rod","Motor Drive","Surge Surfer","Volt Absorb","Electric Surge","Electromorphosis"],"Fairy":["Misty Surge","Serene Grace"],"Fighting":["Suction Cups","No Guard","Pure Power"],"Fire":["Flash Fire","White Smoke","Drought","Magma Armor"],"Flying":["Gale Wings"],"Friendly":["Friend Guard","Normalize","Well-Baked Body","Aroma Veil","Guard Dog","Harvest","Lingering Aroma","Screen Cleaner"],"Ghost":["Cursed Body","Perish Body"],"Grass":["Grass Pelt","Mycelium Might","Sap Sipper","Seed Sower","Effect Spore","Grassy Surge","Mega Sol"],"Gremlin":["Technician","Pickpocket","Receiver","Prankster"],"Ground":["Sand Spit","Sand Stream","Arena Trap"],"Hasty":["Speed Boost","Quick Draw"],"Ice":["Snow Warning","Ice Face"],"Lax":["Cheeck Pouch","Gluttony","Ripen","Cud Chew","Moody","Comatose"],"Mage":["Immunity","Sniper","Magician","Magic Bounce","Magic Guard"],"Monk":["Adaptability","Skill Link","Libero","Oppertunist","Zen Mode"],"Poison":["Neutralizing Gas","Stench","Poison Touch","Toxic Debris"],"Psychic":["Psychic Surge","Power Spot"],"Rock":["Rock Head","Rocky Payload","Purifying Salt"],"Shapeshifter":["Disguise","Mimicry","Protean","Contrary","Imposter"],"Steel":["Steely Spirit","Mirror Armor","Good as Gold"],"Support":["Regenerator","Curious Medicine","Triage","Poison Heal","Hospitality"],"Tank":["Bulletproof","Stamina","Sturdy","Battle Armor","Filter","Shield Dust"],"Theatrical":["Cloud Nine","Soundproof","Punk Rock","Queenly Majesty","Supreme Overlord","Zero to Hero"],"Water":["Rain Dish","Water Absorb","Drizzle","Water Bubble"],"Weapon Master":["Sharpness","Defiant","Stance Change"]};
+const ABIL_NAMES={"All (infinite usage)":["+move Increase","PP Increase","Ability Score Increase"],"Animal":["Strong Jaw","Tough Claws","Rivalry","Fluffy","Fur Coat","Dry Skin","Keen Eye","Compound Eyes","Armor Tail","Shell Armor","Propeller Tail","Shed Skin"],"Barbaric":["Gorilla Tactics","Moxie","Guts","Insomnia","Reckless","Sheer Force","Anger Point","Anger Shell","Huge Power"],"Bug":["Swarm","Illuminate","Honey Gatherer","Symbiosis","Sticky Hold","Tangling Hair","Innards Out"],"Cosmic":["Wind Power","Solar Power","Forewarn","Trace","Dazzling","Tinted Lens","Wonder Skin","Super Luck"],"Dark":["Anticipation","Aftermath","Merciless","Mold Breaker","Shadow Tag"],"Dragon":["Pressure","Multiscale","Dragonize","Marvel Scale","Rough Skin"],"Electric":["Plus","Minus","Transistor","Magnent Pull","Battery","Static","Galvanize","Lightning Rod","Motor Drive","Surge Surfer","Volt Absorb","Electric Surge","Electromorphosis"],"Fairy":["Flower Veil","Pixilate","Misty Surge","Serene Grace"],"Fighting":["Shields Down","Vital Spirit","Suction Cups","No Guard","Pure Power"],"Fire":["Blaze","Steam Engine","Flame Body","Flash Fire","White Smoke","Drought","Magma Armor"],"Flying":["Big Pecks","Wind Rider","Aerilate","Gale Wings"],"Friendly":["Early Bird","Flower Gift","Cute Charm","Friend Guard","Normalize","Well-Baked Body","Aroma Veil","Guard Dog","Harvest","Lingering Aroma","Screen Cleaner"],"Ghost":["Mummy","Clear Body","Cursed Body","Wandering Spirit","Perish Body"],"Grass":["Overgrow","Chlorophyll","Leaf Guard","Cotton Down","Supersweet Syrup","Grass Pelt","Mycelium Might","Sap Sipper","Seed Sower","Effect Spore","Grassy Surge","Mega Sol"],"Gremlin":["Pickup","Frisk","Scrappy","Unnerve","Emergency Exit","Klutz","Technician","Pickpocket","Receiver","Prankster"],"Ground":["Sand Force","Sand Rush","Sand Veil","Sand Spit","Sand Stream","Arena Trap"],"Hasty":["Run Away","Hustle","Unburden","Rattled","Weak Armor","Steadfast","Quick Feet","Speed Boost","Quick Draw"],"Ice":["Slush Rush","Snow Cloak","Ice Scales","Ice Body","Refrigerate","Snow Warning","Ice Face"],"Lax":["Stall","Oblivious","Thick Fat","Truant","Stakeout","Unaware","Cheeck Pouch","Gluttony","Ripen","Cud Chew","Moody","Comatose"],"Mage":["Berserk","Mega Launcher","Synchronize","Levitate","Power of Alchemy","Immunity","Sniper","Magician","Magic Bounce","Magic Guard"],"Monk":["Iron Fist","Inner Focus","Limber","Mind's Eye","Adaptability","Skill Link","Libero","Oppertunist","Zen Mode"],"Poison":["Gooey","Liquid Ooze","Corrosion","Poison Point","Neutralizing Gas","Stench","Poison Touch","Toxic Debris"],"Psychic":["Download","Telepathy","Own Tempo","Psychic Surge","Power Spot"],"Rock":["Solid Rock","Earth Eater","Water Compaction","Rock Head","Rocky Payload","Purifying Salt"],"Shapeshifter":["Tangled Feet","Color Change","Disguise","Mimicry","Illusion","Protean","Contrary","Imposter"],"Steel":["Heavy Metal","Light Metal","Iron Barbs","Thermal Exchange","Steely Spirit","Mirror Armor","Good as Gold"],"Support":["Healer","Pastel Veil","Sweet Veil","Natural Cure","Regenerator","Curious Medicine","Triage","Poison Heal","Hospitality"],"Tank":["Flare Boost","Toxic Boost","Stalwart","Heatproof","Bulletproof","Stamina","Sturdy","Battle Armor","Filter","Shield Dust"],"Theatrical":["Costar","Dancer","Competitive","Intimidate","Liquid Voice","Cloud Nine","Soundproof","Punk Rock","Queenly Majesty","Supreme Overlord","Zero to Hero"],"Water":["Torrent","Damp","Water Veil","Hydration","Swift Swim","Storm Drain","Rain Dish","Water Absorb","Drizzle","Water Bubble"],"Weapon Master":["Long Reach","Analytic","Simple","Hyper Cutter","Justified","Sharpness","Defiant","Stance Change"]};   // ⭐ every ability by category, for giving one to a player
 const RULES_SHEET='https://docs.google.com/spreadsheets/d/1SCjGGRKkFmwJD6SQsLguEkDlFzvsP_Ng8iOdF1Sl7Ww/edit';
 const noVal=v=>v==null||/^(|none|n\/a|—|-)$/i.test(String(v).trim());
 function gapMoves(){const o={};for(const t in NPC_MOVES){const l=(NPC_MOVES[t]||[]).filter(m=>m&&m.n&&noVal(m.c)&&noVal(m.d)&&noVal(m.fx)).map(m=>m.n);if(l.length)o[t]=l;}return o;}
@@ -2034,6 +2036,9 @@ function buildCard(pk,c,isOpen){
       else if(act==='remove') removePlayer(pk, this.dataset.name);
       else if(act==='rename') doRename(pk);
       else if(act==='savehp') applyHPAC(pk);
+      else if(act==='givemv'||act==='giveab') grantGive(pk,act==='givemv'?'mv':'ab');   // ⭐
+      else if(act==='takeaway') grantTake(pk);
+      else if(act==='grcancel') grantCancel(this.dataset.id);
       else if(this.dataset.amt!==undefined) quickHP(pk, parseInt(this.dataset.amt));
     });
   });
@@ -2064,13 +2069,13 @@ function buildDetail(pk,c,note){
   // All moves
   if(allMoves.length){
     html+=`<div class="detail-sec"><div class="detail-sec-lbl">All Moves (${allMoves.length})</div><div>
-      ${allMoves.map(m=>{const tc=TYPE_COLORS[m.type]||'#888';const eq=m.equipped!==false;return`<span class="move-tag" style="background:${tc}${eq?'25':'12'};color:${tc};border:1px solid ${tc}${eq?'45':'20'};opacity:${eq?1:.5}">${x(m.n)} <span style="opacity:.5;font-size:9px">Lv${m.l||'?'}</span></span>`;}).join('')}
+      ${allMoves.map(m=>{const tc=TYPE_COLORS[m.type]||'#888';const eq=m.equipped!==false;return`<span class="move-tag" style="background:${tc}${eq?'25':'12'};color:${tc};border:1px solid ${tc}${eq?'45':'20'};opacity:${eq?1:.5}"${m.dm?' title="Given by the DM"':''}>${m.dm?'⭐ ':''}${x(m.n)} <span style="opacity:.5;font-size:9px">Lv${m.l||'?'}</span></span>`;}).join('')}
     </div></div>`;
   }
   // Abilities
   if(abils.length){
     html+=`<div class="detail-sec"><div class="detail-sec-lbl">Abilities (${abils.length})</div><div>
-      ${abils.map(a=>`<div class="abil-chip">${x(a.n)}${a.b&&a.b!=='null'?` <span class="abil-buff">${x(a.b)}</span>`:''}</div>`).join('')}
+      ${abils.map(a=>`<div class="abil-chip">${a.dm?'⭐ ':''}${x(a.n)}${a.b&&a.b!=='null'?` <span class="abil-buff">${x(a.b)}</span>`:''}</div>`).join('')}
     </div></div>`;
   }
   // Bag: Gimmi coins + items (from the sheet's Bag tab)
@@ -2136,6 +2141,7 @@ function buildDetail(pk,c,note){
       <button class="hpq-btn heal" data-pk="${x(pk)}" data-amt="10">+10</button>
       <button class="manage-save-btn" data-pk="${x(pk)}" data-act="savehp">Apply HP / AC</button>
     </div>
+    ${grantHTML(pk,c)}
     <div class="manage-divider"></div>
     <div class="manage-row">
       <input class="manage-inp" id="mrename-${cssEsc(pk)}" value="${x(c.charName||pk)}" placeholder="Character name" style="flex:1">
@@ -2155,6 +2161,33 @@ function buildDetail(pk,c,note){
   return html;
 }
 
+// ⭐ special moves and abilities for one player: meta/grant/<id> = {pk, op:'add'|'del', k:'mv'|'ab', n, ty, cat, by, t}. The
+// player's sheet applies it the next time it's open (grantUpdate there) and deletes it, so what's still here is waiting.
+// Players can only learn what their types, style, subclass and level allow; anything else comes from here.
+function grLists(){if(document.getElementById('grMoveList'))return;const d=document.createElement('div');d.style.display='none';
+  d.innerHTML='<datalist id="grMoveList">'+Object.entries(NPC_MOVES).map(([t,a])=>a.map(m=>'<option value="'+x(m.n+' · '+t)+'">'+x('Lv '+(m.l==null?'?':m.l)+(m.s?' · '+m.s:''))+'</option>').join('')).join('')+'</datalist>'
+    +'<datalist id="grAbilList">'+Object.entries(ABIL_NAMES).map(([c,a])=>a.map(n=>'<option value="'+x(n+' · '+c)+'"></option>').join('')).join('')+'</datalist>';document.body.appendChild(d);}
+function grSplit(v){const i=v.lastIndexOf(' · ');return i>0?[v.slice(0,i).trim(),v.slice(i+3).trim()]:[v.trim(),''];}
+function grantHTML(pk,c){if(!Sync.fb())return '';grLists();const id=cssEsc(pk);
+  const pend=Object.entries(lastData._grant||{}).filter(([,g])=>g&&g.pk===pk).sort((a,b)=>a[0]<b[0]?-1:1);
+  const own=(c.moves||[]).map(m=>['mv',m.n,m.dm]).concat((c.abilities||[]).map(a=>['ab',a.n,a.dm]));
+  return '<div class="manage-divider"></div><div class="gr-h">⭐ Moves &amp; abilities</div><div class="gr-note">Players can only learn moves and abilities from their own types, style, subclass and level. Give anything else here (another type’s move, a legendary move, a mentor’s gift), or take one away. It reaches their sheet the next time it’s open.</div>'
+    +'<div class="manage-row"><input class="manage-inp" id="grmv-'+id+'" list="grMoveList" placeholder="Give a move: start typing its name" style="flex:1"><button class="manage-mini-btn" data-pk="'+x(pk)+'" data-act="givemv">⭐ Give</button></div>'
+    +'<div class="manage-row"><input class="manage-inp" id="grab-'+id+'" list="grAbilList" placeholder="Give an ability" style="flex:1"><button class="manage-mini-btn" data-pk="'+x(pk)+'" data-act="giveab">⭐ Give</button></div>'
+    +(own.length?'<div class="manage-row"><select class="manage-inp" id="grdel-'+id+'" style="flex:1"><option value="">Take away a move or ability…</option>'+own.map(([k,n,dm])=>'<option value="'+k+'|'+x(n)+'">'+(k==='mv'?'Move: ':'Ability: ')+x(n)+(dm?' ⭐':'')+'</option>').join('')+'</select><button class="manage-mini-btn danger" data-pk="'+x(pk)+'" data-act="takeaway">✕ Take away</button></div>':'')
+    +(pend.length?'<div class="gr-pend">Waiting for their sheet to open: '+pend.map(([gid,g])=>'<span>'+(g.op==='del'?'✕ ':'⭐ ')+x(g.n)+'<button class="manage-mini-btn" data-act="grcancel" data-pk="'+x(pk)+'" data-id="'+x(gid)+'" title="Cancel this">↩</button></span>').join('')+'</div>':'');}
+function grantGive(pk,k){const inp=document.getElementById((k==='mv'?'grmv-':'grab-')+cssEsc(pk));if(!inp)return;const [n0,t0]=grSplit(inp.value||'');if(!n0){inp.focus();return;}
+  let n='',ty='',cat='';const lc=n0.toLowerCase();
+  if(k==='mv'){for(const [t,a] of Object.entries(NPC_MOVES)){if(t0&&t!==t0)continue;const m=a.find(m=>m.n.toLowerCase()===lc);if(m){n=m.n;ty=t;break;}}}
+  else for(const [cc,a] of Object.entries(ABIL_NAMES)){if(t0&&cc!==t0)continue;const f=a.find(v=>v.toLowerCase()===lc);if(f){n=f;cat=cc;break;}}
+  if(!n){alert('“'+n0+'” isn’t in the rules list. Pick one from the suggestions as you type.');return;}
+  const c=lastData[pk]||{},who=c.charName||pk;
+  if(k==='mv'&&(c.moves||[]).some(m=>m.n===n)){alert(who+' already knows '+n+'.');return;}
+  Sync.pushMeta(campaignId,'grant',{pk,op:'add',k,n,ty:ty||null,cat:cat||null,by:dmName||'DM',t:Date.now()}).then(()=>{inp.value='';npcFlash('⭐ '+n+' → '+who);jot('grant','Gave '+who+' '+n);}).catch(e=>alert('Couldn’t send it: '+e.message));}
+function grantTake(pk){const sel=document.getElementById('grdel-'+cssEsc(pk));if(!sel||!sel.value)return;const [k,...r]=sel.value.split('|'),n=r.join('|'),who=(lastData[pk]||{}).charName||pk;
+  if(!confirm('Take '+n+' away from '+who+'?'))return;
+  Sync.pushMeta(campaignId,'grant',{pk,op:'del',k,n,by:dmName||'DM',t:Date.now()}).then(()=>{npcFlash('✕ '+n+' taken from '+who);jot('grant','Took '+n+' away from '+who);}).catch(e=>alert('Couldn’t send it: '+e.message));}
+function grantCancel(id){if(id)Sync.delMeta(campaignId,'grant/'+id).catch(()=>{});}
 function x(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function copyText(txt,btn){   // clipboard, with the old copy command as a fallback (some browsers block the clipboard on file:// pages)
   const done=()=>{if(!btn)return;const t=btn.textContent;btn.textContent='Copied!';setTimeout(()=>btn.textContent=t,1500);};
